@@ -1,0 +1,225 @@
+# VoiceMint Node.js SDK
+
+Official TypeScript/JavaScript client for the VoiceMint public API: agents,
+knowledge bases, text to speech, speech to text, credits — and any other
+endpoint through `client.request(...)`.
+
+- Node 18+, **zero runtime dependencies** (uses the global `fetch`)
+- ESM with bundled TypeScript types
+- Typed errors, automatic retries on rate limits and transient failures
+
+## Install
+
+The SDK is not on npm yet; install it from the repository:
+
+```bash
+git clone git@gitlab.com:voicemint/voicemint.git
+cd voicemint/sdks/node
+npm install          # also builds dist/
+npm pack             # -> voicemint-sdk-0.1.0.tgz
+
+# in your project
+npm install /path/to/voicemint/sdks/node/voicemint-sdk-0.1.0.tgz
+```
+
+(`npm install /path/to/voicemint/sdks/node` also works for local
+development; it links the folder, so build it first.)
+
+## Authentication
+
+Create a secret key in the VoiceMint web app: **Settings → Developers → create
+an app → New secret key**. It looks like `vm_sk_live_…` (or `vm_sk_test_…`)
+and is shown once.
+
+```bash
+export VOICEMINT_API_KEY=vm_sk_live_...
+```
+
+```ts
+import { VoiceMint } from '@voicemint/sdk';
+
+const client = new VoiceMint();                              // reads VOICEMINT_API_KEY
+const client2 = new VoiceMint({ apiKey: 'vm_sk_live_...' });
+```
+
+Requests run as the key's owner: the same agents, files, history and credits
+as in the web app, limited to the products the key was given
+(`agents`, `meet`, `media`, read-only or read/write).
+
+> **Keep the key on your server.** A secret key can spend your credits. Never
+> put it in a browser bundle, a mobile app, or a public repository. Call
+> VoiceMint from your backend and pass only results to your front end. If a
+> key leaks, revoke it under Settings → Developers; it stops working at once.
+
+### Options
+
+| option | default | |
+|---|---|---|
+| `apiKey` | `process.env.VOICEMINT_API_KEY` | secret key |
+| `baseUrl` | `process.env.VOICEMINT_BASE_URL` or `https://voicemint-api.alphaaiservice.com/api/v1` | dev: `https://voicemint-api.alphaaidev.cloud/api/v1` (`DEV_BASE_URL`) |
+| `timeoutMs` | `60000` | per attempt, body included |
+| `maxRetries` | `2` | see [Retries](#retries) |
+| `defaultHeaders` | — | extra headers on every request |
+| `fetch` | global `fetch` | custom fetch (proxies, tests) |
+
+Every request sends `Authorization: Bearer <key>` and
+`User-Agent: voicemint-node/<version>`.
+
+## Examples
+
+Response objects keep the API's field names (`session_id`, `total_available`…).
+
+### Chat with an agent
+
+```ts
+const first = await client.agents.chat('AGENT_ID', 'Hi! What are your opening hours?');
+console.log(first.reply);     // the agent's answer
+console.log(first.sources);   // knowledge-base passages it used
+
+// continue the same conversation
+const next = await client.agents.chat('AGENT_ID', 'And on Sundays?', first.session_id);
+```
+
+Manage agents:
+
+```ts
+const agent = await client.agents.create({
+  name: 'Support bot',
+  instructions: 'You answer customer questions briefly.',
+  llm: { provider: 'openai', model: 'gpt-6.1-terra', temperature: 0.3 },
+  knowledge_base_ids: ['KB_ID'],
+  status: 'active',
+});
+await client.agents.models();                                // valid llm provider/model ids
+await client.agents.update(agent.id, { greeting: 'Hello! How can I help?' });
+const page = await client.agents.list({ limit: 20, q: 'support' });  // { items, total }
+await client.agents.sessions(agent.id);                      // { items }
+await client.agents.sessionMessages('SESSION_ID');           // { items }
+await client.agents.delete(agent.id);
+```
+
+### Upload a file to a knowledge base
+
+```ts
+const kb = await client.knowledge.create('Product docs');
+const source = await client.knowledge.uploadFile(kb.id, './handbook.pdf'); // path, Buffer, Blob/File
+console.log(source.status); // "processing" — ingestion runs in the background
+
+await client.knowledge.addText(kb.id, 'FAQ', 'Refunds within 30 days.');
+await client.knowledge.addUrl(kb.id, 'https://example.com/pricing');
+const { items: sources } = await client.knowledge.sources(kb.id);  // poll until "ready"
+const { items: hits } = await client.knowledge.search(kb.id, 'refund policy', 3);
+```
+
+Files are limited to 25 MB. Pass `{ filename, contentType }` as the third
+argument when uploading raw bytes.
+
+### Text to speech, saved to a file
+
+```ts
+import { writeFile } from 'node:fs/promises';
+
+const speech = await client.textToSpeech.create('Thanks for calling VoiceMint!', {
+  voice: 'alloy',      // OpenAI voice; or provider: 'gemini', voice: 'Kore'
+  format: 'mp3',       // mp3 | wav | ogg
+  speed: 1.0,
+});
+await writeFile('greeting.mp3', speech.audio);
+console.log(speech.contentType, speech.audio.byteLength);
+```
+
+`create` resolves to `{ audio: Uint8Array, contentType, audioUrl, duration,
+historyEntryId }`; `audioUrl`/`historyEntryId` are set when
+`saveToHistory: true`.
+
+### Speech to text
+
+```ts
+const result = await client.speechToText.transcribe('./call.mp3', { language: 'en' });
+console.log(result.text, result.confidence);
+```
+
+### Credits
+
+```ts
+const { total_available } = await client.credits.balance();
+```
+
+### Any other endpoint
+
+Everything in the API reference is reachable with `request`:
+
+```ts
+await client.request('GET', '/text-to-speech/history', { params: { limit: 10 } });
+await client.request('POST', '/some/endpoint', { json: { /* ... */ } });
+await client.request('POST', '/some/upload', {
+  files: { file: { data: bytes, filename: 'a.wav' } },
+  form: { name: 'x' },
+});
+```
+
+It resolves to parsed JSON, a `Uint8Array` for binary bodies, a string for
+text, `undefined` for an empty body, or the `Response` with `raw: true`.
+Pass `signal` to cancel.
+
+## Errors
+
+Every API error is an `APIError` with `status`, `message` (from the
+response's `detail`), `body` (the parsed response) and `headers`.
+
+| status | class |
+|---|---|
+| 400 | `BadRequestError` |
+| 401 | `AuthenticationError` — missing, wrong, revoked or expired key |
+| 402 | `InsufficientCreditsError` |
+| 403 | `PermissionDeniedError` — route not available to keys, outside the key's permissions, or owner inactive |
+| 404 | `NotFoundError` |
+| 422 | `ValidationError` — `message` lists the failing fields |
+| 429 | `RateLimitError` — `retryAfter` seconds |
+| 5xx | `InternalServerError` |
+| other | `APIError` |
+| no response | `APIConnectionError`, `APITimeoutError` |
+
+All extend `VoiceMintError` (which extends `Error`).
+
+```ts
+import { APIError, InsufficientCreditsError, RateLimitError } from '@voicemint/sdk';
+
+try {
+  await client.agents.chat(agentId, 'Hi');
+} catch (err) {
+  if (err instanceof InsufficientCreditsError) notifyBilling();
+  else if (err instanceof RateLimitError) scheduleRetry(err.retryAfter);
+  else if (err instanceof APIError) console.error(`VoiceMint ${err.status}: ${err.message}`);
+  else throw err;
+}
+```
+
+Keys can never reach `/admin`, `/applications`, `/users`, `/auth`, `/debug`,
+`/subscriptions`, and can only read `/credits` (403).
+
+## Retries
+
+- **429**: retried for every method, after the server's `Retry-After`
+  (capped at 60 s). The limit is checked before the endpoint runs, so a
+  retried POST is never applied twice.
+- **5xx and connection errors/timeouts**: retried only for idempotent
+  methods (`GET`, `HEAD`, `PUT`, `DELETE`) with exponential backoff and
+  jitter (0.5 s, 1 s, 2 s … up to 8 s).
+- **POST and PATCH are never retried on 5xx or connection errors**: the
+  request may already have run (and spent credits).
+
+`maxRetries: 2` (default) means up to 3 attempts; `maxRetries: 0` disables
+retries.
+
+## Development
+
+```bash
+cd sdks/node
+npm install
+npm run build
+npm test            # node:test against dist/ with a mocked fetch
+npm run typecheck   # src + examples
+```
+
+See `examples/quickstart.mjs` for an end-to-end script.
