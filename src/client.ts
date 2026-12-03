@@ -7,8 +7,12 @@ import {
   makeStatusError,
 } from './errors.js';
 import { Agents } from './resources/agents.js';
+import { Calls } from './resources/calls.js';
+import { Campaigns } from './resources/campaigns.js';
 import { Credits } from './resources/credits.js';
 import { Knowledge } from './resources/knowledge.js';
+import { LiveSessions } from './resources/liveSessions.js';
+import { Numbers, Telephony } from './resources/numbers.js';
 import { SpeechToText, TextToSpeech } from './resources/speech.js';
 import { toFilePart, type FileInput } from './uploads.js';
 import { VERSION } from './version.js';
@@ -88,6 +92,11 @@ export class VoiceMint {
   readonly textToSpeech: TextToSpeech;
   readonly speechToText: SpeechToText;
   readonly credits: Credits;
+  readonly calls: Calls;
+  readonly numbers: Numbers;
+  readonly telephony: Telephony;
+  readonly campaigns: Campaigns;
+  readonly liveSessions: LiveSessions;
 
   private readonly defaultHeaders: Record<string, string>;
   private readonly fetchImpl: FetchLike;
@@ -115,6 +124,16 @@ export class VoiceMint {
     this.textToSpeech = new TextToSpeech(this);
     this.speechToText = new SpeechToText(this);
     this.credits = new Credits(this);
+    this.calls = new Calls(this);
+    this.numbers = new Numbers(this);
+    this.telephony = new Telephony(this);
+    this.campaigns = new Campaigns(this);
+    this.liveSessions = new LiveSessions(this);
+  }
+
+  /** @internal The client's sleep (overridable in tests), used by pollers such as `calls.wait`. */
+  sleepFor(ms: number): Promise<void> {
+    return this.sleep(ms);
   }
 
   /**

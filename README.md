@@ -1,7 +1,8 @@
 # VoiceMint Node.js SDK
 
 Official TypeScript/JavaScript client for the VoiceMint public API: agents,
-knowledge bases, text to speech, speech to text, credits — and any other
+knowledge bases, text to speech, speech to text, credits, phone calls and
+numbers, campaigns, live-voice tokens — and any other
 endpoint through `client.request(...)`.
 
 - Node 18+, **zero runtime dependencies** (uses the global `fetch`)
@@ -144,6 +145,83 @@ console.log(result.text, result.confidence);
 ```ts
 const { total_available } = await client.credits.balance();
 ```
+
+### Phone calls
+
+> Placing calls needs at least one phone number on the account and
+> `agents.write`. Methods and options marked † are **available after the
+> phone release** (MR !116 / !118 / !121): older servers ignore them.
+
+```ts
+const placed = await client.calls.create({
+  agent_id: 'AGENT_ID',
+  to: '+919876543210',               // E.164
+  from_number_id: 'NUMBER_ID',       // optional: default number otherwise
+  variables: { name: 'Asha', order_id: 'A-77' },  // † fills {name}, {order_id} in the prompt
+});
+const call = await client.calls.wait(placed.call_id, { timeoutMs: 10 * 60_000 });
+console.log(call.status, call.duration_sec, call.transcript);
+
+await client.calls.get('CALL_ID');
+await client.calls.list({ agent_id: 'AGENT_ID', status: 'ended', date_from: '2026-12-01' });
+```
+
+`calls.wait` polls `GET /agents/calls/{id}` (every 3 s by default) until the
+status is `ended`, `failed`, `busy`, `no_answer` or `canceled`, and throws
+`WaitTimeoutError` (with `.last`) when it runs out of time. Calls are
+rate-limited per account (429 → `RateLimitError`, retried automatically).
+
+### Phone numbers
+
+```ts
+await client.telephony.providers();         // { items: [{ id, can_search, can_buy, … }], purchase_enabled }
+await client.numbers.list();                // your numbers
+const found = await client.numbers.search({ country: 'US', kind: 'Local', contains: '415', provider: 'twilio' });
+const num = await client.numbers.buy({ number: '+14155550100', provider: 'twilio', agent_id: 'AGENT_ID' });
+await client.numbers.assign(num.id, 'OTHER_AGENT_ID');   // or null to unassign
+await client.numbers.release(num.id);
+```
+
+`search` and `buy` answer 403 unless number purchase is enabled for the
+platform (`purchase_enabled`). Buying spends real money on the platform's
+provider account.
+
+### Campaigns
+
+```ts
+const campaign = await client.campaigns.create('contacts.csv', {   // path, Blob, bytes or { data, filename }
+  name: 'Renewals',
+  agent_id: 'AGENT_ID',
+  concurrency: 3,
+  window: { timezone: 'Asia/Kolkata', start: '10:00', end: '18:00', days: [0, 1, 2, 3, 4] },
+  retry: { max_attempts: 2, delay_minutes: 30 },
+});
+await client.campaigns.action(campaign.id, 'start');   // start | pause | resume | cancel
+await client.campaigns.get(campaign.id);
+await client.campaigns.list({ status: 'running' });
+await client.campaigns.contacts(campaign.id, { status: 'failed' });
+```
+
+`campaigns.preview(file)` validates a CSV without saving it. CSV columns
+become `{variables}` in the agent's prompt.
+
+### Live voice tokens (for browsers and the widget)
+
+A browser must never see your secret key. Your server mints a single-use,
+60-second live-session token and hands it to the page — this is the token
+endpoint the [`@voicemint/widget`](../widget/README.md) calls:
+
+```ts
+// e.g. an Express route
+app.post('/voicemint-token', async (req, res) => {
+  const session = await client.liveSessions.create(req.body.agent_id, {
+    variables: { name: req.user.firstName },   // †
+  });
+  res.json(session);   // { ws_url, token, expires_at, expires_in, subprotocol }
+});
+```
+
+Check that the signed-in user may talk to that agent before minting.
 
 ### Any other endpoint
 

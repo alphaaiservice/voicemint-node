@@ -150,3 +150,181 @@ export interface Transcription {
   provider?: string | null;
   history_id?: string | null;
 }
+
+// ── phone calls, numbers, campaigns, live sessions (0.2.0) ────────────────
+// Sources: backend/app/api/endpoints/agents/calls.py (CallStatus, CallCreate),
+// backend/app/services/agents/call_logs.py (call_summary, get_call,
+// number_view), backend/app/services/agents/outbound_calls.py (place_call),
+// backend/app/services/agents/campaigns.py (CampaignSettings, CallWindow,
+// RetryPolicy), backend/app/core/api_key_ws.py (mint_for_request).
+
+export type CallStatus =
+  | 'initiating'
+  | 'ringing'
+  | 'in_progress'
+  | 'transferring'
+  | 'ended'
+  | 'failed'
+  | 'busy'
+  | 'no_answer'
+  | 'canceled';
+
+/** `POST /agents/calls` (201). */
+export interface CallCreated {
+  call_id: string;
+  status: CallStatus | (string & {});
+  agent_id: string;
+  to_number: string;
+  from_number: string;
+  credits_reserved: number;
+  [extra: string]: unknown;
+}
+
+export interface CallSummary {
+  id: string;
+  direction: 'inbound' | 'outbound' | null;
+  status: CallStatus | (string & {});
+  agent_id: string | null;
+  agent_name: string | null;
+  from_number: string | null;
+  to_number: string | null;
+  purpose: string | null;
+  campaign_id: string | null;
+  contact_name: string | null;
+  started_at: string | null;
+  answered_at: string | null;
+  ended_at: string | null;
+  duration_sec: number;
+  billable_minutes: number;
+  end_reason: string | null;
+  has_recording: boolean;
+  [extra: string]: unknown;
+}
+
+/** `GET /agents/calls/{id}`: the summary plus transcript, dispositions and recording. */
+export interface Call extends CallSummary {
+  transcript?: { speaker: string; text: string; at_seconds: number | null }[];
+  dispositions?: { name: string; values: Record<string, unknown>; error: boolean; created_at: string | null }[];
+  recording?: { provider: string | null; url: string | null; duration_sec: number | null } | null;
+  metadata?: Record<string, unknown>;
+}
+
+export interface CallList {
+  items: CallSummary[];
+  total: number;
+}
+
+export interface PhoneNumber {
+  id: string;
+  number: string;
+  friendly_name: string | null;
+  provider: string | null;
+  status: string;
+  agent_id: string | null;
+  agent_name?: string | null;
+  after_hours_agent_id?: string | null;
+  after_hours_agent_name?: string | null;
+  timezone?: string | null;
+  has_business_hours?: boolean;
+  created_at?: string | null;
+  [extra: string]: unknown;
+}
+
+export interface NumberList {
+  items: PhoneNumber[];
+  purchase_enabled: boolean;
+}
+
+/** `GET /agents/numbers/available`, as voice-runtime returns it. */
+export interface AvailableNumbers {
+  items: Record<string, unknown>[];
+  [extra: string]: unknown;
+}
+
+export interface ReleasedNumber {
+  released_at_provider?: boolean;
+  [extra: string]: unknown;
+}
+
+export interface TelephonyProvider {
+  id: string;
+  can_search?: boolean;
+  can_buy?: boolean;
+  can_release?: boolean;
+  can_call?: boolean;
+  note?: string | null;
+  [extra: string]: unknown;
+}
+
+export interface ProviderList {
+  items: TelephonyProvider[];
+  purchase_enabled: boolean;
+}
+
+export interface CallWindow {
+  /** IANA zone, default Asia/Kolkata. */
+  timezone?: string;
+  /** `HH:MM`, default 09:00. */
+  start?: string;
+  /** `HH:MM`, default 20:00. */
+  end?: string;
+  /** 0 = Monday … 6 = Sunday; default Monday-Saturday. */
+  days?: number[];
+}
+
+export interface RetryPolicy {
+  /** 1-5, default 2 */
+  max_attempts?: number;
+  /** 5-1440, default 30 */
+  delay_minutes?: number;
+  /** Outcomes retried, default `["no_answer", "busy"]`. */
+  on?: string[];
+}
+
+export interface CampaignSettings {
+  name: string;
+  agent_id: string;
+  /** One of your numbers (E.164); omitted = your default number. */
+  from_number?: string;
+  purpose?: 'service' | 'transactional' | 'promotional';
+  /** ISO datetime; omitted = as soon as it is started. */
+  start_at?: string;
+  window?: CallWindow;
+  /** 1-100 (capped by the platform), default 3. */
+  concurrency?: number;
+  retry?: RetryPolicy;
+}
+
+export interface Campaign {
+  id: string;
+  name: string;
+  agent_id: string;
+  status: 'draft' | 'scheduled' | 'running' | 'paused' | 'completed' | 'cancelled' | (string & {});
+  [extra: string]: unknown;
+}
+
+export interface CampaignList {
+  items: Campaign[];
+  total: number;
+}
+
+export interface CampaignPreview {
+  valid: number;
+  sample: Record<string, unknown>[];
+  max_contacts: number;
+  estimated_credits: number;
+  credits_per_minute: number;
+  [extra: string]: unknown;
+}
+
+/** `POST /agents/{agent_id}/live-sessions` (201). */
+export interface LiveSessionToken {
+  /** `wss://…/api/v1/agents/{agent_id}/live` */
+  ws_url: string;
+  /** `vm_lst_…`, single use, valid for `expires_in` seconds (60). */
+  token: string;
+  expires_at: string;
+  expires_in: number;
+  /** `voicemint.live`: open the socket with `[subprotocol, token]`. */
+  subprotocol: string;
+}
