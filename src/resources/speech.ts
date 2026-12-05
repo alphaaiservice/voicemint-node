@@ -42,6 +42,29 @@ export interface AudioResult {
   /** Generation time in seconds reported by the server. */
   duration: number | null;
   historyEntryId: string | null;
+  /** Every response header (lower-case names), e.g. `x-history-id` from voice effects. */
+  headers: Record<string, string>;
+}
+
+/** @internal Audio bytes + headers from a `send` result. */
+export function toAudioResult(headers: Headers, body: unknown): AudioResult {
+  let audio: Uint8Array;
+  if (body instanceof Uint8Array) audio = body;
+  else if (body === undefined) audio = new Uint8Array(0);
+  else throw new VoiceMintError('Expected audio but got a non-audio response.');
+  const duration = Number.parseFloat(headers.get('x-audio-duration') ?? '');
+  const all: Record<string, string> = {};
+  headers.forEach((value, key) => {
+    all[key.toLowerCase()] = value;
+  });
+  return {
+    audio,
+    contentType: headers.get('content-type') ?? '',
+    audioUrl: headers.get('x-audio-url') || null,
+    duration: Number.isFinite(duration) ? duration : null,
+    historyEntryId: headers.get('x-history-entry-id') || null,
+    headers: all,
+  };
 }
 
 export interface TranscribeOptions {
@@ -72,18 +95,10 @@ export class TextToSpeech extends Resource {
       json,
       headers: { Accept: 'audio/*, application/json' },
     });
-    let audio: Uint8Array;
-    if (body instanceof Uint8Array) audio = body;
-    else if (body === undefined) audio = new Uint8Array(0);
-    else throw new VoiceMintError('Expected audio from text-to-speech but got a non-audio response.');
-    const duration = Number.parseFloat(headers.get('x-audio-duration') ?? '');
-    return {
-      audio,
-      contentType: headers.get('content-type') ?? '',
-      audioUrl: headers.get('x-audio-url') || null,
-      duration: Number.isFinite(duration) ? duration : null,
-      historyEntryId: headers.get('x-history-entry-id') || null,
-    };
+    if (!(body instanceof Uint8Array) && body !== undefined) {
+      throw new VoiceMintError('Expected audio from text-to-speech but got a non-audio response.');
+    }
+    return toAudioResult(headers, body);
   }
 }
 

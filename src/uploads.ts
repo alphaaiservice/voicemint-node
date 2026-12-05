@@ -34,6 +34,15 @@ const TYPES: Record<string, string> = {
   m4a: 'audio/mp4',
   flac: 'audio/flac',
   webm: 'audio/webm',
+  aac: 'audio/aac',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  mp4: 'video/mp4',
+  mov: 'video/quicktime',
+  mkv: 'video/x-matroska',
 };
 
 export function guessContentType(filename: string): string {

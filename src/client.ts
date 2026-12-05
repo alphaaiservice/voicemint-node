@@ -14,6 +14,12 @@ import { Knowledge } from './resources/knowledge.js';
 import { LiveSessions } from './resources/liveSessions.js';
 import { Numbers, Telephony } from './resources/numbers.js';
 import { SpeechToText, TextToSpeech } from './resources/speech.js';
+import { Audio } from './resources/audio.js';
+import { Image, Jobs, Video } from './resources/media.js';
+import { Meet } from './resources/meet.js';
+import { Music } from './resources/music.js';
+import { Translation } from './resources/translation.js';
+import { Voices } from './resources/voices.js';
 import { toFilePart, type FileInput } from './uploads.js';
 import { VERSION } from './version.js';
 
@@ -97,6 +103,22 @@ export class VoiceMint {
   readonly telephony: Telephony;
   readonly campaigns: Campaigns;
   readonly liveSessions: LiveSessions;
+  /** Voice Lab: cloned voices and the voice catalogue. */
+  readonly voices: Voices;
+  /** Voice Lab: text / audio translation and dubbing. */
+  readonly translation: Translation;
+  /** Voice Lab: isolation, voice effects, audio processing. */
+  readonly audio: Audio;
+  /** Music: instrumental tracks, Lyria 3, songs. */
+  readonly music: Music;
+  /** Video: generation, long videos, video dubbing. */
+  readonly video: Video;
+  /** Image: generation and image tools. */
+  readonly image: Image;
+  /** Video / image generation jobs: status, wait, download. */
+  readonly jobs: Jobs;
+  /** Meet: experts, meets, live-session tokens. */
+  readonly meet: Meet;
 
   private readonly defaultHeaders: Record<string, string>;
   private readonly fetchImpl: FetchLike;
@@ -129,6 +151,53 @@ export class VoiceMint {
     this.telephony = new Telephony(this);
     this.campaigns = new Campaigns(this);
     this.liveSessions = new LiveSessions(this);
+    this.voices = new Voices(this);
+    this.translation = new Translation(this);
+    this.audio = new Audio(this);
+    this.music = new Music(this);
+    this.video = new Video(this);
+    this.image = new Image(this);
+    this.jobs = new Jobs(this);
+    this.meet = new Meet(this);
+  }
+
+  /**
+   * @internal GET a URL outside the API (a signed storage link) WITHOUT the
+   * API key, with the client's fetch, timeout and error mapping. Used by
+   * `jobs.download`.
+   */
+  async fetchExternal(url: string, options: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<Uint8Array> {
+    const controller = new AbortController();
+    const timeoutMs = options.timeoutMs ?? this.timeoutMs;
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+    const onAbort = () => controller.abort(options.signal?.reason);
+    if (options.signal?.aborted) onAbort();
+    else options.signal?.addEventListener('abort', onAbort, { once: true });
+    try {
+      let response: Response;
+      try {
+        response = await this.fetchImpl(url, {
+          method: 'GET',
+          headers: { 'User-Agent': USER_AGENT, Accept: '*/*' },
+          signal: controller.signal,
+        });
+      } catch (err) {
+        if (timedOut) throw new APITimeoutError(`Request timed out after ${timeoutMs} ms`, { cause: err });
+        if (options.signal?.aborted) throw err;
+        throw this.connectionError(err);
+      }
+      if (response.status >= 400) {
+        throw makeStatusError(response.status, await readBody(response), headersToRecord(response.headers));
+      }
+      return new Uint8Array(await response.arrayBuffer());
+    } finally {
+      clearTimeout(timer);
+      options.signal?.removeEventListener('abort', onAbort);
+    }
   }
 
   /** @internal The client's sleep (overridable in tests), used by pollers such as `calls.wait`. */

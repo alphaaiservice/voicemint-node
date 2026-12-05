@@ -328,3 +328,99 @@ export interface LiveSessionToken {
   /** `voicemint.live`: open the socket with `[subprotocol, token]`. */
   subprotocol: string;
 }
+
+// ── Voice Lab, Music, Video, Image (0.3.0) ──────────────────────────────────
+
+export interface ClonedVoice {
+  id: string;
+  name: string;
+  description?: string | null;
+  /** instant | basic | advanced | professional | realtime */
+  type?: string;
+  /** pending | processing | training | completed | failed | cancelled */
+  status: string;
+  quality?: string;
+  creator_id?: string;
+  created_at?: string;
+  updated_at?: string;
+  training_progress?: number;
+  audio_samples?: Array<Record<string, any>>;
+  voice_characteristics?: Record<string, any>;
+  [key: string]: any;
+}
+
+export interface VoiceCatalog {
+  categories: Record<string, any>;
+  total_voices: number;
+  providers_available: string[];
+  [key: string]: any;
+}
+
+export interface TranslationJob {
+  job_id: string;
+  /** pending | processing | completed | failed */
+  status: string;
+  progress?: number;
+  current_step?: string | null;
+  source_text?: string | null;
+  translated_text?: string | null;
+  translated_audio_url?: string | null;
+  error?: string | null;
+  created_at?: string;
+  updated_at?: string;
+  completed_at?: string | null;
+  [key: string]: any;
+}
+
+export interface MusicTrack {
+  track_id: string;
+  audio_url: string;
+  preview_url?: string;
+  style?: string;
+  duration_seconds?: number;
+  metadata?: Record<string, any>;
+  generation_time_ms?: number;
+  credits_used?: number;
+  created_at?: string;
+  [key: string]: any;
+}
+
+export interface Song {
+  id: number;
+  title?: string;
+  prompt?: string;
+  lyrics?: string | null;
+  language?: string;
+  genre?: string;
+  mood?: string | null;
+  /** generating_music | completed | failed ... */
+  status: string;
+  audio_url?: string | null;
+  cover_url?: string | null;
+  duration?: number | null;
+  music_job_id?: string | null;
+  created_at?: string;
+  [key: string]: any;
+}
+
+export interface GenerationCreated {
+  generation_id: string;
+  status: string;
+  message?: string;
+  estimated_time?: number | null;
+  credits_estimated?: number;
+  [key: string]: any;
+}
+
+export interface GenerationStatus {
+  generation_id: string;
+  /** pending | processing | completed | failed | cancelled */
+  status: string;
+  progress?: number;
+  output_url?: string | null;
+  thumbnail_url?: string | null;
+  error_message?: string | null;
+  processing_time_seconds?: number | null;
+  metadata?: Record<string, any>;
+  [key: string]: any;
+}

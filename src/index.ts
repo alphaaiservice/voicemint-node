@@ -30,6 +30,33 @@ export type { CampaignAction, ListCampaignsParams, ListContactsParams } from './
 export type { CreateLiveSessionParams } from './resources/liveSessions.js';
 export type { AudioResult, TextToSpeechOptions, TranscribeOptions } from './resources/speech.js';
 export type { FileInput, FileOptions } from './uploads.js';
+// Voice Lab, Music, Video, Image, Meet, jobs (0.3.0)
+export { Voices } from './resources/voices.js';
+export type { CloneVoiceParams, SpeakParams } from './resources/voices.js';
+export { Translation } from './resources/translation.js';
+export type { TranslateTextParams, TranslateAudioParams, DubParams } from './resources/translation.js';
+export { Audio, ISOLATION_PRESETS } from './resources/audio.js';
+export type { IsolationPreset, IsolateParams, VoiceEffect } from './resources/audio.js';
+export { Music, Songs } from './resources/music.js';
+export type { GenerateMusicParams, LyriaParams, CreateSongParams } from './resources/music.js';
+export { Video, VideoDubbing, Image, Jobs, IMAGE_TOOLS } from './resources/media.js';
+export type {
+  ImageTool,
+  GenerateVideoParams,
+  ExtendedVideoParams,
+  GenerateImageParams,
+  ImageEditParams,
+  ListGenerationsParams,
+} from './resources/media.js';
+export { Meet, Experts, Meets } from './resources/meet.js';
+export type { CreateExpertParams, CreateMeetParams, UpdateMeetParams } from './resources/meet.js';
+export {
+  JobFailedError,
+  DEFAULT_JOB_TIMEOUT_MS,
+  DEFAULT_JOB_INTERVAL_MS,
+  DEFAULT_JOB_MAX_INTERVAL_MS,
+} from './resources/polling.js';
+export type { JobWaitOptions } from './resources/polling.js';
 export type * from './types.js';
 export { VERSION } from './version.js';
 export { VoiceMint as default } from './client.js';
