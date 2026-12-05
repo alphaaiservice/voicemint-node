@@ -24,7 +24,6 @@ import { toFilePart, type FileInput } from './uploads.js';
 import { VERSION } from './version.js';
 
 export const DEFAULT_BASE_URL = 'https://voicemint-api.alphaaiservice.com/api/v1';
-export const DEV_BASE_URL = 'https://voicemint-api.alphaaidev.cloud/api/v1';
 export const DEFAULT_TIMEOUT_MS = 60_000;
 export const DEFAULT_MAX_RETRIES = 2;
 /** Longest we wait on a 429's Retry-After before trying again (seconds). */

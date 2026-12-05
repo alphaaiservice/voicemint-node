@@ -4,7 +4,7 @@
 //
 //   export VOICEMINT_API_KEY=vm_sk_test_...
 //   # optional, to use the dev environment:
-//   # export VOICEMINT_BASE_URL=https://voicemint-api.alphaaidev.cloud/api/v1
+//   # export VOICEMINT_BASE_URL=https://api.example.test/api/v1  # optional override
 //   npm run build && node examples/quickstart.mjs path/to/handbook.pdf
 //
 // Each step costs credits as in the web app (agent chat, TTS).

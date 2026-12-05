@@ -5,7 +5,6 @@ import VoiceMintDefault, {
   VoiceMint,
   VoiceMintError,
   DEFAULT_BASE_URL,
-  DEV_BASE_URL,
   VERSION,
 } from '../dist/index.js';
 import { BASE, KEY, json, makeClient, mockFetch, path } from './helpers.mjs';
@@ -44,7 +43,6 @@ test('default base URL is production; dev constant is exported', () => {
     const client = new VoiceMint({ apiKey: KEY });
     assert.equal(client.baseUrl, 'https://voicemint-api.alphaaiservice.com/api/v1');
     assert.equal(client.baseUrl, DEFAULT_BASE_URL);
-    assert.equal(DEV_BASE_URL, 'https://voicemint-api.alphaaidev.cloud/api/v1');
   } finally {
     if (saved !== undefined) process.env.VOICEMINT_BASE_URL = saved;
   }
@@ -53,11 +51,11 @@ test('default base URL is production; dev constant is exported', () => {
 test('reads VOICEMINT_API_KEY and VOICEMINT_BASE_URL from the environment', async () => {
   const saved = { k: process.env.VOICEMINT_API_KEY, b: process.env.VOICEMINT_BASE_URL };
   process.env.VOICEMINT_API_KEY = 'vm_sk_live_fromenv';
-  process.env.VOICEMINT_BASE_URL = 'https://voicemint-api.alphaaidev.cloud/api/v1/';
+  process.env.VOICEMINT_BASE_URL = 'https://api.example.test/api/v1/';
   try {
     const mock = mockFetch(json(200, {}));
     const client = new VoiceMint({ fetch: mock.fetch });
-    assert.equal(client.baseUrl, 'https://voicemint-api.alphaaidev.cloud/api/v1');
+    assert.equal(client.baseUrl, 'https://api.example.test/api/v1');
     await client.request('GET', '/agents');
     assert.equal(mock.last.headers.authorization, 'Bearer vm_sk_live_fromenv');
     assert.equal(new VoiceMint({ apiKey: 'vm_sk_test_explicit' }).apiKey, 'vm_sk_test_explicit');
