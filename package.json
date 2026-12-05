@@ -2,7 +2,24 @@
   "name": "@voicemint/sdk",
   "version": "0.2.0",
   "description": "Official Node.js / TypeScript SDK for the VoiceMint public API",
-  "license": "UNLICENSED",
+  "license": "MIT",
+  "author": "Alpha AI Service Pvt Ltd",
+  "homepage": "https://github.com/alphaaiservice/voicemint-node#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alphaaiservice/voicemint-node.git"
+  },
+  "bugs": {
+    "url": "https://github.com/alphaaiservice/voicemint-node/issues"
+  },
+  "keywords": [
+    "voicemint",
+    "tts",
+    "speech",
+    "voice",
+    "agents",
+    "sdk"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -15,7 +32,9 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=18"

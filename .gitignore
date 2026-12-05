@@ -1,4 +1,16 @@
 node_modules/
 dist/
+coverage/
 *.tgz
+*.log
 reply.mp3
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local secrets
+.env
+.env.*

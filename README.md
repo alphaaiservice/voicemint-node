@@ -11,20 +11,24 @@ endpoint through `client.request(...)`.
 
 ## Install
 
-The SDK is not on npm yet; install it from the repository:
+The SDK is not on npm yet; install it from GitHub:
 
 ```bash
-git clone git@gitlab.com:voicemint/voicemint.git
-cd voicemint/sdks/node
-npm install          # also builds dist/
-npm pack             # -> voicemint-sdk-0.1.0.tgz
-
-# in your project
-npm install /path/to/voicemint/sdks/node/voicemint-sdk-0.1.0.tgz
+npm install github:alphaaiservice/voicemint-node
+# a specific release
+npm install github:alphaaiservice/voicemint-node#v0.3.0
 ```
 
-(`npm install /path/to/voicemint/sdks/node` also works for local
-development; it links the folder, so build it first.)
+npm builds `dist/` on install (the `prepare` script). To build a tarball
+yourself:
+
+```bash
+git clone https://github.com/alphaaiservice/voicemint-node.git
+cd voicemint-node
+npm ci               # also builds dist/
+npm pack             # -> voicemint-sdk-<version>.tgz
+npm install /path/to/voicemint-sdk-<version>.tgz   # in your project
+```
 
 ## Authentication
 
@@ -301,3 +305,7 @@ npm run typecheck   # src + examples
 ```
 
 See `examples/quickstart.mjs` for an end-to-end script.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Security issues: see [SECURITY.md](SECURITY.md).
