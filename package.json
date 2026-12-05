@@ -1,6 +1,6 @@
 {
   "name": "@voicemint/sdk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Official Node.js / TypeScript SDK for the VoiceMint public API",
   "license": "MIT",
   "author": "Alpha AI Service Pvt Ltd",

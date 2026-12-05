@@ -1,9 +1,14 @@
 # VoiceMint Node.js SDK
 
-Official TypeScript/JavaScript client for the VoiceMint public API: agents,
-knowledge bases, text to speech, speech to text, credits, phone calls and
-numbers, campaigns, live-voice tokens — and any other
-endpoint through `client.request(...)`.
+Official TypeScript/JavaScript client for the VoiceMint public API, covering
+every app in the product: **Voice Lab** (text to speech, speech to text,
+voice cloning, voice changer and effects, voice isolation, translation and
+dubbing, audio tools), **Music** (tracks and songs), **Video**, **Image**,
+**Meet** and **Agents** (agents, knowledge bases, phone calls and numbers,
+campaigns, live-voice tokens) — and any other endpoint through
+`client.request(...)`. [API-COVERAGE.md](API-COVERAGE.md) lists every
+endpoint a key can call and the method that wraps it. Also ships the
+`voicemint` command-line tool.
 
 - Node 18+, **zero runtime dependencies** (uses the global `fetch`)
 - ESM with bundled TypeScript types
@@ -227,6 +232,123 @@ app.post('/voicemint-token', async (req, res) => {
 
 Check that the signed-in user may talk to that agent before minting.
 
+### Voice Lab: cloned voices
+
+```ts
+import { writeFile } from 'node:fs/promises';
+
+const voice = await client.voices.clone('my-voice.wav', { name: 'Asha', description: 'warm, Hindi' });
+const speech = await client.voices.speak(voice.voice_id, 'Namaste! Welcome back.');
+await writeFile('asha.mp3', speech.audio);
+
+await client.voices.list({ status: 'completed' });
+await client.voices.catalog(); // premade voices by category
+```
+
+### Voice Lab: translation and dubbing
+
+```ts
+const { translated_text } = await client.translation.text('Your order has shipped', 'hi');
+
+const dubbed = await client.translation.audio('support-call.mp3', 'es', { source_language: 'en' });
+await writeFile('support-call.es.mp3', dubbed.audio);
+
+const job = await client.translation.createAudioJob('lecture.mp3', 'ta');
+await client.translation.waitJob(job.job_id); // polls with backoff
+const result = await client.translation.jobResult(job.job_id);
+
+const wav = await client.translation.dub('promo.mp3', 'hi', 'en');
+```
+
+### Voice Lab: voice changer, isolation and audio tools
+
+```ts
+const robot = await client.audio.applyEffects('me.wav', ['robot', { type: 'pitch_shift', parameters: { semitones: 4 } }]);
+await writeFile('me.robot.wav', robot.audio);
+
+const iso = await client.audio.isolate('song.mp3', 'vocals'); // vocals | instrumental | karaoke | stems | drums_bass
+const done = await client.audio.waitJob(iso.jobId);
+for (const track of done.result.tracks) {
+  const t = await client.audio.downloadTrack(iso.jobId, track.id);
+  await writeFile(`${track.id}.wav`, t.audio);
+}
+
+const mp3 = await client.audio.convert('take.wav', 'mp3');
+const info = await client.audio.info('take.wav');
+```
+
+### Music
+
+```ts
+const track = await client.music.generate('ambient', { duration_seconds: 30, mood: 'relaxed' });
+await client.jobs.download(track.audio_url, 'ambient.wav');
+
+let song = await client.music.songs.create('a monsoon love song', { language: 'Hindi', genre: 'Bollywood' });
+song = await client.music.songs.wait(song.id); // renders take a few minutes
+await client.jobs.download(song.audio_url!, 'monsoon.mp3');
+
+await client.music.generateLyria('lofi beats for studying', { variant: 'clip' });
+```
+
+### Video and Image
+
+Generations run in the background: start one, then `jobs.wait` and
+`jobs.download` (signed storage links are fetched without your key).
+
+```ts
+const job = await client.video.generate('a paper boat sailing down a rainy street', { duration: 5, aspect_ratio: '9:16' });
+const video = await client.jobs.wait(job.generation_id, { timeoutMs: 900_000 });
+await client.jobs.download(video.output_url!, 'boat.mp4');
+
+const img = await client.image.generate('a fox in a misty forest, watercolour', { width: 1024, height: 1024 });
+const image = await client.jobs.wait(img.generation_id);
+await client.jobs.download(image.output_url!, 'fox.png');
+
+await client.image.edit('upscale_2x', { generation_id: img.generation_id });
+const asset = await client.image.upload('logo.png');
+await client.image.edit('remove_bg', { asset_id: asset.id });
+```
+
+`jobs.wait` rejects with `JobFailedError` when a job fails or is cancelled
+and `WaitTimeoutError` when it takes longer than `timeoutMs` (the job keeps
+running). Video dubbing projects live under `client.video.dubbing`
+(`createProject`, `upload`, `dub`, `download`).
+
+### Meet
+
+Needs a key with `meet` permissions.
+
+```ts
+const personas = await client.meet.personas({ search: 'doctor' });
+const expert = await client.meet.experts.create({
+  category_id: 'health', character_id: '<persona id>', name: 'Dr Rao', expertise: 'Nutrition',
+});
+const meet = await client.meet.experts.startSession(expert.id);
+await client.meet.meets.addSource(meet.id, { url: 'https://example.com/diet-guide' });
+const token = await client.meet.meets.createLiveSession(meet.id); // hand this to the browser
+```
+
+## Command line
+
+Installing the package also installs `voicemint` (reads `VOICEMINT_API_KEY`):
+
+```bash
+npx voicemint agents list
+npx voicemint tts "Hello from VoiceMint" --voice alloy --out hello.mp3
+npx voicemint stt meeting.wav --language en
+npx voicemint image generate "a fox in a misty forest" --out fox.png   # waits, then downloads
+npx voicemint video generate "a paper boat in the rain" --wait --json
+npx voicemint music song "a monsoon love song" --out monsoon.mp3
+npx voicemint calls place --agent <agent_id> --to +919876543210 --var name=Asha
+npx voicemint campaigns start <campaign_id>
+npx voicemint --help
+```
+
+Placing a call and starting, resuming or cancelling a campaign print a
+preview and ask first (`--yes` skips the question; without a terminal the
+command stops with exit code 3). `--json` prints the raw response. Exit
+codes: 0 ok, 1 API error, 2 usage, 3 not confirmed.
+
 ### Any other endpoint
 
 Everything in the API reference is reachable with `request`:
@@ -297,8 +419,7 @@ retries.
 ## Development
 
 ```bash
-cd sdks/node
-npm install
+npm ci
 npm run build
 npm test            # node:test against dist/ with a mocked fetch
 npm run typecheck   # src + examples

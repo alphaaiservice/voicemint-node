@@ -1,8 +1,42 @@
 # Changelog — @voicemint/sdk
 
-## Unreleased
+## 0.3.0
 
-Added: `campaigns.createFromContacts` (JSON contacts with per-contact
+The SDK moved to its own repository (github.com/alphaaiservice/voicemint-node)
+and is MIT licensed.
+
+Added — every app in the product, not only Agents (see API-COVERAGE.md for
+each endpoint):
+
+- `voices`: `list`, `get`, `clone`, `delete`, `speak`, `catalog`.
+- `translation`: `text`, `audio`, `detectLanguage`, `languages`,
+  `createAudioJob`, `getJob`, `jobResult`, `listJobs`, `deleteJob`,
+  `waitJob`, `dub`.
+- `audio`: `isolate`, `getJob`, `cancelJob`, `waitJob`, `downloadTrack`,
+  `isolationPresets`, `effects`, `applyEffects` (voice changer), `process`,
+  `convert`, `info`, `formats`.
+- `music`: `generate`, `generateLyria`, `history`, `getHistoryEntry`,
+  `deleteHistoryEntry`; `music.songs`: `create`, `list`, `get`, `delete`,
+  `job`, `wait`.
+- `video`: `generate`, `models`, `createExtended`, `extendedStatus`;
+  `video.dubbing`: `createProject`, `listProjects`, `getProject`,
+  `deleteProject`, `upload`, `dub`, `download`.
+- `image`: `generate`, `edit` (image tools), `upload`, `models`.
+- `jobs`: `get`, `status`, `list`, `cancel`, `retry`, `delete`, `wait`
+  (backoff + timeout), `download` (sends the key only to the API host).
+- `meet`: `personas`, `categories`; `meet.experts`: `list`, `get`,
+  `create`, `update`, `delete`, `startSession`, `sessions`; `meet.meets`:
+  `list`, `create`, `get`, `update`, `delete`, `end`, `claims`,
+  `addSource`, `removeSource`, `setQuestions`, `createLiveSession`.
+- `JobFailedError`, `JobWaitOptions`; `AudioResult.headers` (every
+  response header); `ISOLATION_PRESETS`, `IMAGE_TOOLS`.
+- The `voicemint` CLI (`bin`), ported from the monorepo's
+  feat/sdk-mcp-cli branch without its MCP server (MCP is a separate
+  package): agents, calls, campaigns and credits commands as before, plus
+  tts, stt, voices, translate, isolate, music, image, video, jobs and meet.
+- CI on Node 18, 20 and 22 (typecheck, test, build, pack).
+
+Also in this release: `campaigns.createFromContacts` (JSON contacts with per-contact
 variables / language / timezone), `campaigns.addContacts` (append), both
 with `{ idempotencyKey }`; `campaigns.abResults`, `campaigns.promote`; the
 `skip-next` campaign action.
