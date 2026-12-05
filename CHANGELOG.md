@@ -1,5 +1,12 @@
 # Changelog — @voicemint/sdk
 
+## Unreleased
+
+Added: `campaigns.createFromContacts` (JSON contacts with per-contact
+variables / language / timezone), `campaigns.addContacts` (append), both
+with `{ idempotencyKey }`; `campaigns.abResults`, `campaigns.promote`; the
+`skip-next` campaign action.
+
 ## 0.2.0
 
 Added (backwards compatible):

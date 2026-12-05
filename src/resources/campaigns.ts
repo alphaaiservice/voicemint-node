@@ -12,8 +12,35 @@ import type { FileInput, FileOptions } from '../uploads.js';
 import { toFilePart } from '../uploads.js';
 import { Resource, seg } from './base.js';
 
-export type CampaignAction = 'start' | 'pause' | 'resume' | 'cancel';
-const ACTIONS: ReadonlySet<string> = new Set<CampaignAction>(['start', 'pause', 'resume', 'cancel']);
+export type CampaignAction = 'start' | 'pause' | 'resume' | 'cancel' | 'skip-next';
+const ACTIONS: ReadonlySet<string> = new Set<CampaignAction>(['start', 'pause', 'resume', 'cancel', 'skip-next']);
+
+/** A contact for `createFromContacts` / `addContacts`. */
+export interface CampaignContactInput {
+  /** E.164; a bare number gets `defaultCountry` (default +91). */
+  phone: string;
+  name?: string;
+  /** Fill `{placeholders}` in the agent's prompt (names: letters, digits, `_`). */
+  variables?: Record<string, string | number | boolean>;
+  /** The contact's call language, e.g. `hi-IN`. */
+  language?: string;
+  /** The contact's timezone for its calling window, e.g. `Asia/Dubai`. */
+  timezone?: string;
+}
+
+export interface ContactsOptions {
+  defaultCountry?: string;
+  /** Makes a retry safe: the same key + body runs once (24 h). */
+  idempotencyKey?: string;
+}
+
+function contactsBody(contacts: CampaignContactInput[], options: ContactsOptions): Record<string, unknown> {
+  return { contacts, ...(options.defaultCountry ? { default_country: options.defaultCountry } : {}) };
+}
+
+function keyHeader(options: ContactsOptions): Record<string, string> | undefined {
+  return options.idempotencyKey ? { 'Idempotency-Key': options.idempotencyKey } : undefined;
+}
 
 export interface ListCampaignsParams {
   /** draft | scheduled | running | paused | completed | cancelled */
@@ -48,6 +75,45 @@ export class Campaigns extends Resource {
     const form = await csvForm(file, options);
     form.append('settings', JSON.stringify(settings));
     return this.client.request('POST', '/agents/campaigns', { form });
+  }
+
+  /**
+   * `POST /agents/campaigns/json` (201) — a draft campaign from JSON contacts;
+   * same limits and compliance scrub as a CSV. The answer has `import`
+   * (`invalid`, `invalid_count`, `duplicates`).
+   */
+  createFromContacts(
+    settings: CampaignSettings,
+    contacts: CampaignContactInput[],
+    options: ContactsOptions = {},
+  ): Promise<Campaign> {
+    return this.client.request('POST', '/agents/campaigns/json', {
+      json: { ...settings, ...contactsBody(contacts, options) },
+      headers: keyHeader(options),
+    });
+  }
+
+  /**
+   * `POST /agents/campaigns/{id}/contacts` — append to a draft, scheduled,
+   * running or paused campaign → `{ added, duplicates, invalid, invalid_count, scrubbed }`.
+   */
+  addContacts(campaignId: string, contacts: CampaignContactInput[], options: ContactsOptions = {}): Promise<Record<string, unknown>> {
+    return this.client.request('POST', `/agents/campaigns/${seg(campaignId)}/contacts`, {
+      json: contactsBody(contacts, options),
+      headers: keyHeader(options),
+    });
+  }
+
+  /** `GET /agents/campaigns/{id}/ab` — A/B results per variant, with significance. */
+  abResults(campaignId: string): Promise<Record<string, unknown>> {
+    return this.client.request('GET', `/agents/campaigns/${seg(campaignId)}/ab`);
+  }
+
+  /** `POST /agents/campaigns/{id}/ab/promote` — remaining contacts use `variantId`. */
+  promote(campaignId: string, variantId: string): Promise<Campaign> {
+    return this.client.request('POST', `/agents/campaigns/${seg(campaignId)}/ab/promote`, {
+      json: { variant_id: variantId },
+    });
   }
 
   /** `POST /agents/campaigns/preview` — validate a CSV without saving it (campaigns.py `preview_csv`). */

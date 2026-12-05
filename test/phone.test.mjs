@@ -129,6 +129,26 @@ test('campaigns.create uploads the CSV and the settings as JSON', async () => {
   assert.equal(await file.text(), 'name,phone\nAsha,+919876543210\n');
 });
 
+test('campaigns.createFromContacts / addContacts send JSON and the Idempotency-Key', async () => {
+  const { client, mock } = makeClient([json(201, { id: 'k1', status: 'draft' })]);
+  const contacts = [{ phone: '+919876543210', name: 'Asha', variables: { plan: 'gold' }, language: 'hi-IN' }];
+  await client.campaigns.createFromContacts({ name: 'API', agent_id: 'a1' }, contacts, { idempotencyKey: 'order-77' });
+  assert.deepEqual(at(mock.last), ['POST', '/agents/campaigns/json']);
+  assert.equal(mock.last.headers['idempotency-key'], 'order-77');
+  assert.deepEqual(jsonBody(mock.last), { name: 'API', agent_id: 'a1', contacts });
+
+  await client.campaigns.addContacts('k1', [{ phone: '+919876543211' }], { defaultCountry: '+1' });
+  assert.deepEqual(at(mock.last), ['POST', '/agents/campaigns/k1/contacts']);
+  assert.equal(mock.last.headers['idempotency-key'], undefined);
+  assert.deepEqual(jsonBody(mock.last), { contacts: [{ phone: '+919876543211' }], default_country: '+1' });
+
+  await client.campaigns.abResults('k1');
+  assert.deepEqual(at(mock.last), ['GET', '/agents/campaigns/k1/ab']);
+  await client.campaigns.promote('k1', 'B');
+  assert.deepEqual(at(mock.last), ['POST', '/agents/campaigns/k1/ab/promote']);
+  assert.deepEqual(jsonBody(mock.last), { variant_id: 'B' });
+});
+
 test('campaigns.preview, get, list, action, contacts, delete', async () => {
   const { client, mock } = makeClient([json(200, { id: 'k1' })]);
   await client.campaigns.preview(new Uint8Array([1, 2]));
@@ -139,7 +159,7 @@ test('campaigns.preview, get, list, action, contacts, delete', async () => {
   assert.deepEqual(at(mock.last), ['GET', '/agents/campaigns/k1']);
   await client.campaigns.list({ status: 'running' });
   assert.deepEqual(query(mock.last), { status: 'running', skip: '0', limit: '50' });
-  for (const action of ['start', 'pause', 'resume', 'cancel']) {
+  for (const action of ['start', 'pause', 'resume', 'cancel', 'skip-next']) {
     await client.campaigns.action('k1', action);
     assert.deepEqual(at(mock.last), ['POST', `/agents/campaigns/k1/${action}`]);
   }
