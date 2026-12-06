@@ -3,22 +3,32 @@
   "version": "0.3.0",
   "description": "Official Node.js / TypeScript SDK for the VoiceMint public API",
   "license": "MIT",
-  "author": "Alpha AI Service Pvt Ltd",
-  "homepage": "https://github.com/alphaaiservice/voicemint-node#readme",
+  "author": {
+    "name": "Alpha AI Service Pvt Ltd",
+    "email": "developers@alphaaiservice.com",
+    "url": "https://github.com/alphaaiservice"
+  },
+  "homepage": "https://docs.voicemint.io",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/alphaaiservice/voicemint-node.git"
   },
   "bugs": {
-    "url": "https://github.com/alphaaiservice/voicemint-node/issues"
+    "url": "https://github.com/alphaaiservice/voicemint-node/issues",
+    "email": "developers@alphaaiservice.com"
   },
   "keywords": [
     "voicemint",
     "tts",
+    "text-to-speech",
+    "speech-to-text",
     "speech",
     "voice",
+    "voice-agents",
     "agents",
-    "sdk"
+    "sdk",
+    "api-client",
+    "typescript"
   ],
   "type": "module",
   "main": "./dist/index.js",
@@ -47,6 +57,9 @@
     "node": ">=18"
   },
   "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
