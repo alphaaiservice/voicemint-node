@@ -66,7 +66,7 @@ as in the web app, limited to the products the key was given
 | option | default | |
 |---|---|---|
 | `apiKey` | `process.env.VOICEMINT_API_KEY` | secret key |
-| `baseUrl` | `process.env.VOICEMINT_BASE_URL` or `https://voicemint-api.alphaaiservice.com/api/v1` | override for a test environment |
+| `baseUrl` | `process.env.VOICEMINT_BASE_URL` or `https://api.voicemint.io/api/v1` | override for a test environment |
 | `timeoutMs` | `60000` | per attempt, body included |
 | `maxRetries` | `2` | see [Retries](#retries) |
 | `defaultHeaders` | — | extra headers on every request |
