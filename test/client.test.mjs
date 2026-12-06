@@ -20,8 +20,8 @@ test('sends Authorization, User-Agent and Accept; no cookie or X-APP-ID', async 
   assert.equal(h.cookie, undefined);
 });
 
-test('version is 0.3.0, matches package.json, and default export is the client', async () => {
-  assert.equal(VERSION, '0.3.0');
+test('version is 0.3.1, matches package.json, and default export is the client', async () => {
+  assert.equal(VERSION, '0.3.1');
   const { readFile } = await import('node:fs/promises');
   const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal(pkg.version, VERSION);
@@ -41,7 +41,7 @@ test('default base URL is production; dev constant is exported', () => {
   delete process.env.VOICEMINT_BASE_URL;
   try {
     const client = new VoiceMint({ apiKey: KEY });
-    assert.equal(client.baseUrl, 'https://voicemint-api.alphaaiservice.com/api/v1');
+    assert.equal(client.baseUrl, 'https://api.voicemint.io/api/v1');
     assert.equal(client.baseUrl, DEFAULT_BASE_URL);
   } finally {
     if (saved !== undefined) process.env.VOICEMINT_BASE_URL = saved;
