@@ -1,5 +1,10 @@
 # Changelog — @voicemint/sdk
 
+## 0.3.2 — 2026-12-06
+
+- Published from GitHub Actions through npm trusted publishing (OIDC), with
+  provenance; no stored npm token. No code changes.
+
 ## 0.3.1
 
 - The default base URL is now `https://api.voicemint.io/api/v1`, the

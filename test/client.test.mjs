@@ -20,8 +20,8 @@ test('sends Authorization, User-Agent and Accept; no cookie or X-APP-ID', async 
   assert.equal(h.cookie, undefined);
 });
 
-test('version is 0.3.1, matches package.json, and default export is the client', async () => {
-  assert.equal(VERSION, '0.3.1');
+test('version is 0.3.2, matches package.json, and default export is the client', async () => {
+  assert.equal(VERSION, '0.3.2');
   const { readFile } = await import('node:fs/promises');
   const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal(pkg.version, VERSION);
