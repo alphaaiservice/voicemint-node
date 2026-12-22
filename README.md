@@ -16,16 +16,12 @@ endpoint a key can call and the method that wraps it. Also ships the
 
 ## Install
 
-The SDK is not on npm yet; install it from GitHub:
-
 ```bash
-npm install github:alphaaiservice/voicemint-node
-# a specific release
-npm install github:alphaaiservice/voicemint-node#v0.3.0
+npm install @voicemint/sdk
 ```
 
-npm builds `dist/` on install (the `prepare` script). To build a tarball
-yourself:
+The package is [`@voicemint/sdk` on npm](https://www.npmjs.com/package/@voicemint/sdk).
+To build a tarball from source instead:
 
 ```bash
 git clone https://github.com/alphaaiservice/voicemint-node.git
@@ -330,7 +326,9 @@ const token = await client.meet.meets.createLiveSession(meet.id); // hand this t
 
 ## Command line
 
-Installing the package also installs `voicemint` (reads `VOICEMINT_API_KEY`):
+Installing the package also installs the `voicemint` command (reads
+`VOICEMINT_API_KEY`). In a project where `@voicemint/sdk` is installed, run it
+with `npx voicemint`:
 
 ```bash
 npx voicemint agents list
@@ -343,6 +341,11 @@ npx voicemint calls place --agent <agent_id> --to +919876543210 --var name=Asha
 npx voicemint campaigns start <campaign_id>
 npx voicemint --help
 ```
+
+Without installing, run it straight from npm with `npx @voicemint/sdk <command>`
+(the package has a single `voicemint` bin, so npx runs it), e.g.
+`npx @voicemint/sdk agents list`, or install it globally with
+`npm install -g @voicemint/sdk` and run `voicemint`.
 
 Placing a call and starting, resuming or cancelling a campaign print a
 preview and ask first (`--yes` skips the question; without a terminal the
