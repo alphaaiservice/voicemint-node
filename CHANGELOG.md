@@ -1,5 +1,11 @@
 # Changelog — @voicemint/sdk
 
+## 0.3.3 — 2026-12-22
+
+- README: install with `npm install @voicemint/sdk` from npm, and the `npx`
+  forms of the CLI. The previous README said the package was not on npm yet.
+  No code changes.
+
 ## 0.3.2 — 2026-12-06
 
 - Published from GitHub Actions through npm trusted publishing (OIDC), with
